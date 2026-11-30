@@ -19,7 +19,7 @@ import {
   type EdgeKind,
 } from '../doc/types';
 import { HOP_H, HOP_W, HOST_H, HOST_W, ORIGIN_H, ORIGIN_W } from './layout';
-import { NOTE_MIN_H, NOTE_MIN_W, nodeSize, sectionMinSize } from '../doc/measure';
+import { NOTE_MIN_H, NOTE_MIN_W, nodeSize, sectionHeaderHeight, sectionMinSize } from '../doc/measure';
 import { buildScene } from './scene';
 
 export type AppNodeData = {
@@ -135,7 +135,7 @@ export function buildRfGraph(
     if (node.parentId && !pushed.has(node.parentId)) continue;
 
     if (node.kind === 'section') {
-      const min = sectionMinSize(item.children, sizeOf);
+      const min = sectionMinSize(item.children, sizeOf, sectionHeaderHeight(node));
       nodes.push({
         id: node.id,
         type: 'section',

@@ -3,12 +3,46 @@ import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react';
 import type { AppNode } from '../graph/buildRfGraph';
 import { discoveryOnly, openPorts } from '../model/types';
 import { hexToRgba } from '../doc/risk';
+import { colorWithAlpha, inkOn, takesInk } from '../doc/paint';
 import { NodeIcon } from '../icons/NodeIcon';
+import { BasicShape } from '../icons/BasicShape';
 import { nodeSubtitle, nodeTitle } from '../doc/types';
+import { basicSymbolSize, nodeTitleSize, sectionHeaderHeight, sectionTitleSize, titleDetail } from '../doc/measure';
+import { HOST_H } from '../graph/layout';
 import { DEVICE_ROLE_LABELS, DEVICE_ROLE_TAGS, HIGH_VALUE_ROLES, virtualPlatformOf } from '../model/device';
 import { vulnColor } from '../model/vulns';
 
 const MAX_BADGES = 2;
+
+/**
+ * What a node's chosen colours contribute to its rendering: the accent and the
+ * background, how far each is faded, and the ink that reads on a solid fill. The CSS
+ * does the painting; this keeps the choice in one place for all five kinds.
+ */
+function paintVars(node: {
+  accent?: string;
+  accentAlpha?: number;
+  fill?: string;
+  fillAlpha?: number;
+}): React.CSSProperties {
+  const vars: Record<string, string> = {};
+  if (node.accent) vars['--node-accent'] = colorWithAlpha(node.accent, node.accentAlpha);
+  if (node.fill) {
+    vars['--node-fill'] = colorWithAlpha(node.fill, node.fillAlpha);
+    // A faded fill still reads as the surface it lies on, so the theme's own ink is
+    // the readable choice there; only a solid fill decides the card's text colour.
+    if (takesInk(node.fillAlpha)) vars['--node-ink'] = inkOn(node.fill);
+  }
+  return vars as React.CSSProperties;
+}
+
+/** The attributes the fill rules key off: painted at all, and solid enough for ink. */
+function paintAttrs(node: { fill?: string; fillAlpha?: number }) {
+  return {
+    'data-fill': node.fill || undefined,
+    'data-fill-ink': node.fill && takesInk(node.fillAlpha) ? 'true' : undefined,
+  };
+}
 
 /** The four sides a line can leave from or arrive at, in tab order around the card. */
 const HANDLE_SIDES = [
@@ -43,6 +77,9 @@ export const HostNode = memo(function HostNode({ data, selected }: NodeProps<App
   const shown = open.slice(0, open.length > MAX_BADGES ? MAX_BADGES - 1 : MAX_BADGES);
   const overflow = open.length - shown.length;
   const subtitle = nodeSubtitle(node);
+  const titleSize = nodeTitleSize(node);
+  const compact = titleDetail(node) === 'compact';
+  const symbolSize = basicSymbolSize(node, HOST_H);
   const vm = host ? virtualPlatformOf(host) : undefined;
   const vulns = data.vulns ?? [];
   const worst = vulns[0] ?? null;
@@ -64,12 +101,14 @@ export const HostNode = memo(function HostNode({ data, selected }: NodeProps<App
         risk ? 'is-risky' : '',
         node.stale ? 'is-stale' : '',
         host?.status === 'down' ? 'is-down' : '',
+        compact ? 'is-compact-title' : '',
       ]
         .filter(Boolean)
         .join(' ')}
       style={
         {
-          ...(node.accent ? { '--node-accent': node.accent } : {}),
+          ...paintVars(node),
+          '--host-title-size': `${titleSize}px`,
           ...(risk
             ? {
                 '--risk-color': risk.color,
@@ -79,8 +118,14 @@ export const HostNode = memo(function HostNode({ data, selected }: NodeProps<App
         } as React.CSSProperties
       }
       data-accent={node.accent || undefined}
+      {...paintAttrs(node)}
     >
       <NodeHandles />
+      {symbolSize > 0 && (
+        <span className="host-node__symbol">
+          <BasicShape id={node.icon} size={symbolSize} />
+        </span>
+      )}
       <div className="host-node__head">
         <NodeIcon id={node.icon} size={20} />
         <div className="host-node__titles">
@@ -157,6 +202,7 @@ export const SectionNode = memo(function SectionNode({ data, selected }: NodePro
   const node = data.node;
   if (!node) return null;
   const collapsed = Boolean(node.collapsed);
+  const titleSize = sectionTitleSize(node);
 
   return (
     <div
@@ -169,8 +215,15 @@ export const SectionNode = memo(function SectionNode({ data, selected }: NodePro
       ]
         .filter(Boolean)
         .join(' ')}
-      style={node.accent ? ({ '--node-accent': node.accent } as React.CSSProperties) : undefined}
+      style={
+        {
+          ...paintVars(node),
+          '--section-title-size': `${titleSize}px`,
+          '--section-head-height': `${sectionHeaderHeight(node)}px`,
+        } as React.CSSProperties
+      }
       data-accent={node.accent || undefined}
+      {...paintAttrs(node)}
     >
       <NodeHandles />
       {selected && !collapsed && (
@@ -185,6 +238,9 @@ export const SectionNode = memo(function SectionNode({ data, selected }: NodePro
         />
       )}
       <div className="section-node__head">
+        <span className="section-node__symbol">
+          <BasicShape id={node.icon ?? 'server'} size={Math.round(titleSize * 1.2)} />
+        </span>
         <NodeIcon id={node.icon ?? 'server'} size={16} />
         <span className="mono section-node__title">{nodeTitle(node)}</span>
         <span className="section-node__count">
@@ -228,11 +284,22 @@ export const HopNode = memo(function HopNode({ data, selected }: NodeProps<AppNo
   if (!node) return null;
   return (
     <div
-      className={`hop-node${selected ? ' is-selected' : ''}${data.dimmed ? ' is-dimmed' : ''}`}
-      style={node.accent ? ({ '--node-accent': node.accent } as React.CSSProperties) : undefined}
+      className={`hop-node${selected ? ' is-selected' : ''}${data.dimmed ? ' is-dimmed' : ''}${
+        titleDetail(node) === 'compact' ? ' is-compact-title' : ''
+      }`}
+      style={
+        {
+          ...paintVars(node),
+          '--node-title-size': `${nodeTitleSize(node)}px`,
+        } as React.CSSProperties
+      }
       data-accent={node.accent || undefined}
+      {...paintAttrs(node)}
     >
       <NodeHandles />
+      <span className="hop-node__symbol">
+        <BasicShape id={node.icon ?? 'router'} size={16} />
+      </span>
       <NodeIcon id={node.icon ?? 'router'} size={15} />
       <div className="hop-node__text">
         <span className="hop-node__depth">hop {node.depth ?? 1}</span>
@@ -249,11 +316,22 @@ export const OriginNode = memo(function OriginNode({ data, selected }: NodeProps
   if (!node) return null;
   return (
     <div
-      className={`origin-node${selected ? ' is-selected' : ''}${data.dimmed ? ' is-dimmed' : ''}`}
-      style={node.accent ? ({ '--node-accent': node.accent } as React.CSSProperties) : undefined}
+      className={`origin-node${selected ? ' is-selected' : ''}${data.dimmed ? ' is-dimmed' : ''}${
+        titleDetail(node) === 'compact' ? ' is-compact-title' : ''
+      }`}
+      style={
+        {
+          ...paintVars(node),
+          '--node-title-size': `${nodeTitleSize(node)}px`,
+        } as React.CSSProperties
+      }
       data-accent={node.accent || undefined}
+      {...paintAttrs(node)}
     >
       <div className="origin-node__head">
+        <span className="origin-node__symbol">
+          <BasicShape id={node.icon ?? 'cloud'} size={20} />
+        </span>
         <NodeIcon id={node.icon ?? 'cloud'} size={16} />
         <span className="origin-node__eyebrow">{nodeTitle(node)}</span>
       </div>
@@ -288,7 +366,13 @@ export const NoteNode = memo(function NoteNode({ data, selected }: NodeProps<App
       ]
         .filter(Boolean)
         .join(' ')}
-      style={node.accent ? ({ '--node-accent': node.accent } as React.CSSProperties) : undefined}
+      style={
+        {
+          ...paintVars(node),
+          '--node-title-size': `${nodeTitleSize(node)}px`,
+        } as React.CSSProperties
+      }
+      {...paintAttrs(node)}
     >
       <NodeHandles />
       {selected && !editing && (

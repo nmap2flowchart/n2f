@@ -55,6 +55,22 @@ const TIP_GROUPS: { title: string; tips: Tip[] }[] = [
         keys: 'Inspector → Section inside',
         what: 'Move a frame into another one, or back out to the free canvas. A frame is never offered the frames it already contains.',
       },
+      {
+        keys: 'Inspector → ℹ',
+        what: 'Every field keeps its explanation behind a small ℹ beside its label: hover for a second (or tab to it) and the note appears, so the panel stays short. Notes that describe the current state – risk levels, a discovery-only scan, the role the evidence supports – stay on the panel.',
+      },
+      {
+        keys: 'Inspector → Background',
+        what: 'Paints a node: seven presets or the rainbow chip for any colour. The text switches to an ink that reads on the fill, so a dark card keeps a legible address; a section frame is painted as a light wash so its cards still read. The accent still owns the edge, and the canvas, PNG/PDF and draw.io exports all show the same colour.',
+      },
+      {
+        keys: 'Inspector → Fade',
+        what: 'The slider under Background (and under Accent) fades the colour from solid down to 10 %. A faded card lets the grid – or a frame\'s wash – show through, which is how a group of cards reads as background. Below about 70 % the fill stops deciding the text colour, because a faded colour reads as the surface under it. draw.io cannot store an alpha, so there the colour is pre-blended toward the page and looks the same.',
+      },
+      {
+        keys: 'Inspector → Header size',
+        what: 'Make a title readable from across the room: 18, 26, 36 or 48 px, or the A− / A+ buttons beside the list for steps of 2 px. A section\'s header band grows with the title and its cards move down with it; on a card the port chips, tags and second line make room instead, so the card keeps its box. The SVG, PNG and PDF exports use the same size.',
+      },
       { keys: 'Select → Section', what: 'Move a host to another /24 frame, or back to the free canvas.' },
       {
         keys: 'Inspector → Scan data',
@@ -83,7 +99,7 @@ const TIP_GROUPS: { title: string; tips: Tip[] }[] = [
       },
       {
         keys: 'Inspector → Accent',
-        what: 'Give any card, note or frame its own colour: it becomes the border. Selecting a card turns the border green while it is selected, and a risk level colour always outranks the accent – then the accent shows as a stripe on the left edge instead.',
+        what: 'Give any card, note or frame its own colour: it becomes the border. Seven presets, or the rainbow chip for any colour at all. Selecting a card turns the border green while it is selected, and a risk level colour always outranks the accent – then the accent shows as a stripe on the left edge instead.',
       },
       {
         keys: 'Risk',
@@ -245,7 +261,7 @@ const TIP_GROUPS: { title: string; tips: Tip[] }[] = [
       },
       {
         keys: 'Card / boxes icon',
-        what: 'Switches between the detailed cards – icons, port chips, role and risk tags – and a basic network diagram: plain boxes with the address, one line of detail and a thin frame, drawn the same way in the SVG, PNG and PDF exports. The data is untouched either way: the inspector, the inventory and the risk report still see every port. The choice is remembered in this browser, and ⋯ carries the same switch.',
+        what: 'Switches between the detailed cards – icons, port chips, role and risk tags – and a basic network map: every card wears its device symbol (router, switch, firewall, VPN shield, server, laptop, NAS, printer…), the address under it, one line of detail and a thin frame, drawn the same way in the SVG, PNG and PDF exports. The symbol keeps the colour of the card\'s own icon, so a card reads as the same device in the same hue in both designs. With it on, the legend lists the symbols the diagram uses. The data is untouched either way: the inspector, the inventory and the risk report still see every port. The choice is remembered in this browser, and ⋯ carries the same switch.',
       },
       {
         keys: 'Recoverable error',

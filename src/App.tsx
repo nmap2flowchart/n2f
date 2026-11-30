@@ -82,6 +82,7 @@ import {
   removeNodes,
   renameLayer,
   setFocusedLayer,
+  setNodeHeaderSize,
   setNodeSection,
   setNoteSize,
   setSectionSize,
@@ -118,6 +119,8 @@ import { RiskLevelsDialog } from './components/RiskLevelsDialog';
 import { RiskSummaryDialog } from './components/RiskSummaryDialog';
 import { useExportFlow } from './hooks/useExportFlow';
 import { useImportFlow, type LayerBatch } from './hooks/useImportFlow';
+import { BasicShape } from './icons/BasicShape';
+import { BASIC_SHAPES, basicShapeFor } from './icons/basicShapes';
 import { SAMPLE_FILE_NAME, SAMPLE_SCAN_XML } from './data/sampleScan';
 
 const ONBOARDING_KEY = 'nmap2flowchart.onboardingDismissed';
@@ -394,6 +397,23 @@ function Canvas() {
   const toggleDesign = useCallback(() => {
     setDesign((current) => (current === 'basic' ? 'detailed' : 'basic'));
   }, []);
+
+  /**
+   * The device symbols the basic design actually draws, in the order the legend
+   * lists them: a stencil map needs a key, or a reader is left guessing what the
+   * little box with an antenna is.
+   */
+  const deviceShapes = useMemo(() => {
+    if (!doc) return [];
+    const seen = new Map<string, { id: string; label: string; icon: string }>();
+    for (const node of doc.nodes) {
+      if (node.kind !== 'host' && node.kind !== 'hop' && node.kind !== 'origin') continue;
+      const icon = node.icon ?? (node.kind === 'hop' ? 'router' : node.kind === 'origin' ? 'cloud' : 'unknown');
+      const id = basicShapeFor(icon);
+      if (!seen.has(id)) seen.set(id, { id, label: BASIC_SHAPES[id].label, icon });
+    }
+    return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }, [doc]);
 
   const cycleAccent = useCallback(() => {
     setAccent((current) => ACCENTS[(ACCENTS.indexOf(current) + 1) % ACCENTS.length]);
@@ -952,6 +972,11 @@ function Canvas() {
 
   const resetSectionSize = useCallback(
     (id: string) => history.commit((current) => setSectionSize(current, id, null)),
+    [history],
+  );
+
+  const setHeaderSize = useCallback(
+    (id: string, size: number | null) => history.commit((current) => setNodeHeaderSize(current, id, size)),
     [history],
   );
 
@@ -2764,6 +2789,16 @@ function Canvas() {
               <div><i className="legend-section" /> Section / subnet</div>
               <div><i className="legend-note" /> Note</div>
               <div><i className="legend-link" /> Link</div>
+              {design === 'basic' && deviceShapes.length > 0 && (
+                <div className="diagram-legend__devices">
+                  {deviceShapes.map((shape) => (
+                    <span key={shape.id} className="diagram-legend__device">
+                      <BasicShape id={shape.icon} size={15} />
+                      {shape.label}
+                    </span>
+                  ))}
+                </div>
+              )}
               {riskPolicy.levels
                 .filter((level) => level.enabled)
                 .map((level) => (
@@ -3133,6 +3168,7 @@ function Canvas() {
               onStackNode={stackNode}
               onArrangeSection={tidySection}
               onAutoSizeSection={resetSectionSize}
+              onHeaderSize={setHeaderSize}
               onRegroup={regroupAll}
               onPatchEdge={(id, patch) => history.commit(patchEdge(doc, id, patch))}
               onPatchEdges={(ids, patch) =>

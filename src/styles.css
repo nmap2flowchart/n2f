@@ -469,6 +469,22 @@ body {
 .legend-note { background: #facc15 !important; }
 .legend-link { background: var(--accent) !important; }
 .legend-risk { background: #ff6b5b; }
+/* The basic design's stencil key: the whole width of the legend, one row per few
+   shapes, so a reader can name what each symbol means. */
+.diagram-legend__devices {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 4px 12px !important;
+  max-width: min(320px, 62vw);
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.diagram-legend__device {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+}
 .only-matches {
   position: absolute;
   bottom: 104px;
@@ -1008,6 +1024,20 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* The basic design's device stencil. The detailed card hides it and draws its icon
+   and badges instead; the basic network map hides those and draws this. */
+:is(.host-node__symbol, .section-node__symbol, .hop-node__symbol, .origin-node__symbol) {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.basic-shape {
+  display: block;
+}
+
 .host-node {
   --edge-color: var(--node-accent, #24303f);
   --edge-mix: 72%;
@@ -1089,18 +1119,43 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
   flex: 1 1 auto;
   gap: 1px;
 }
 
 .host-node__title {
-  font-size: 12px;
+  /* The card's own title size – Header size in the inspector. */
+  font-size: var(--host-title-size, 12px);
+  max-width: 100%;
+  line-height: 1.25;
   font-weight: 600;
   color: var(--text);
   letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A title big enough to be read across a room takes the space the detail needs, so
+   the detail gives way instead of being clipped – the same rule the exports use. */
+.host-node.is-compact-title :is(.host-node__badges, .host-node__flags, .host-node__sub, .host-node__meta) {
+  display: none;
+}
+
+.host-node.is-compact-title .host-node__head {
+  align-items: center;
+}
+
+.hop-node.is-compact-title :is(.hop-node__depth, .hop-node__name),
+.origin-node.is-compact-title :is(.origin-node__args, .origin-node__meta) {
+  display: none;
+}
+
+.hop-node.is-compact-title .hop-node__text,
+.origin-node.is-compact-title .origin-node__head {
+  align-items: center;
+  justify-content: center;
 }
 
 .host-node__sub {
@@ -1262,7 +1317,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  height: 44px;
+  height: var(--section-head-height, 44px);
   flex: none;
   border-radius: 13px 13px 0 0;
   border-bottom: 1px solid color-mix(in srgb, var(--node-edge, #3f5168) 26%, transparent);
@@ -1275,7 +1330,7 @@ body {
 }
 
 .section-node__title {
-  font-size: 12px;
+  font-size: var(--section-title-size, 12px);
   color: var(--text-soft);
   font-weight: 600;
   overflow: hidden;
@@ -1364,7 +1419,7 @@ body {
 }
 
 .hop-node__ip {
-  font-size: 11.5px;
+  font-size: var(--node-title-size, 11.5px);
   color: var(--text-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1435,7 +1490,7 @@ body {
 }
 
 .origin-node__eyebrow {
-  font-size: 9px;
+  font-size: var(--node-title-size, 9px);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
@@ -1489,7 +1544,7 @@ body {
 }
 
 .note-node__title {
-  font-size: 11px;
+  font-size: var(--node-title-size, 11px);
   font-weight: 600;
   color: var(--text);
   overflow: hidden;
@@ -3160,11 +3215,13 @@ body {
 
 .field {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 .field__label {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin-bottom: 4px;
   font-size: 9.5px;
   letter-spacing: 0.1em;
@@ -3172,10 +3229,118 @@ body {
   color: var(--muted);
 }
 
+/* A field's explanation, behind a small ℹ so the panel stays short. */
+.field__hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 9.5px;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: none;
+  cursor: help;
+  user-select: none;
+  transition: color 0.12s, border-color 0.12s;
+}
+
+.field__hint:hover,
+.field__hint.is-open,
+.field__hint:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+
+/* Portal-rendered on <body> with viewport coordinates, so the scrolling panel can
+   never clip it. It waits a second before it appears – see FieldHint. */
+.field__tip {
+  position: fixed;
+  z-index: 120;
+  width: 248px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-0);
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: field-tip-in 0.12s ease;
+}
+
+/* Beside the panel, over the canvas: the field it describes stays visible. */
+.field__tip.is-left {
+  transform: translateY(-50%);
+  animation: field-tip-in-left 0.12s ease;
+}
+
+.field__tip.is-above {
+  transform: translateY(-100%);
+  animation: field-tip-in-above 0.12s ease;
+}
+
+@keyframes field-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes field-tip-in-left {
+  from {
+    opacity: 0;
+    transform: translate(6px, -50%);
+  }
+}
+
+@keyframes field-tip-in-above {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% + 3px));
+  }
+}
+
 .field-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+/* A section title's size: two one-click steps either side of the preset list. */
+.header-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-size select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.header-size__step {
+  flex: none;
+  min-width: 30px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.header-size__step:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 
@@ -3316,6 +3481,69 @@ select.input {
 
 .swatch--none {
   background: repeating-linear-gradient(45deg, var(--surface-3) 0 4px, var(--surface-2) 4px 8px);
+}
+
+/* The “any colour” swatch: a native picker behind a rainbow chip, so the palette is
+   a starting point rather than a limit. */
+.swatch--custom {
+  position: relative;
+  overflow: hidden;
+  background: conic-gradient(#ff5d5d, #f0a25c, #facc15, #2fd6a5, #4b9fff, #c084fc, #ff5d5d);
+}
+
+.swatch--custom input {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The fade slider sits under its swatches: a colour and how far it is faded are one
+   choice, so they stay in one field without costing the panel a whole row of text. */
+.alpha-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.alpha-row.is-disabled {
+  opacity: 0.45;
+}
+
+.alpha-row__label {
+  flex: none;
+}
+
+.alpha-row input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.alpha-row input[type='range']:disabled {
+  cursor: default;
+}
+
+.alpha-row__value {
+  flex: none;
+  width: 30px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--text-soft);
+  letter-spacing: 0;
 }
 
 .icon-button-lg {
@@ -7140,6 +7368,56 @@ select.input {
   }
 }
 /* ---------------------------------------------------------------------------
+   A node's own background. `fill` is document state, not a theme choice: a card the
+   user painted blue must stay blue in the light theme and in the basic design, so
+   these rules sit after both and out-specify them. The ink is chosen from the fill
+   (see doc/paint.ts), which is what keeps a white card's labels readable on a navy
+   one. The accent still owns the edge; risk still owns it when a level applies.
+   --------------------------------------------------------------------------- */
+
+[data-theme] .canvas .host-node[data-fill],
+[data-theme] .canvas .note-node[data-fill],
+[data-theme] .canvas .hop-node[data-fill],
+[data-theme] .canvas .origin-node[data-fill] {
+  background: var(--node-fill);
+  color: var(--node-ink);
+}
+
+[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__title, .host-node__sub, .host-node__meta),
+[data-theme] .canvas .note-node[data-fill-ink] :is(.note-node__title, .note-node__body),
+[data-theme] .canvas .hop-node[data-fill-ink] :is(.hop-node__ip, .hop-node__depth, .hop-node__name),
+[data-theme] .canvas .origin-node[data-fill-ink] :is(.origin-node__eyebrow, .origin-node__args, .origin-node__meta) {
+  color: var(--node-ink);
+}
+
+/* The second line, the hops' own labels and the port chips keep a little less ink,
+   so the title still leads on a painted card. */
+[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__sub, .host-node__meta),
+[data-theme] .canvas .hop-node[data-fill-ink] :is(.hop-node__depth, .hop-node__name),
+[data-theme] .canvas .origin-node[data-fill-ink] :is(.origin-node__meta) {
+  color: color-mix(in srgb, var(--node-ink) 74%, transparent);
+}
+
+/* The chips take the card's own ink. Risk owns a chip's colour through an inline
+   style, which would vanish on a fill of the same hue, so it has to be overridden –
+   the card's edge still carries the level while the card is painted. */
+[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__badges .badge, .host-node__flags .tag) {
+  border-color: color-mix(in srgb, var(--node-ink) 32%, transparent) !important;
+  background: color-mix(in srgb, var(--node-ink) 12%, transparent) !important;
+  color: var(--node-ink) !important;
+}
+
+/* A frame is painted as a wash, so the cards and nested frames inside it still read. */
+[data-theme] .canvas .section-node[data-fill] {
+  background: color-mix(in srgb, var(--node-fill) 22%, transparent);
+  border-color: color-mix(in srgb, var(--node-fill) 60%, var(--node-edge, #3f5168));
+}
+
+[data-theme] .canvas .section-node[data-fill] .section-node__head {
+  background: color-mix(in srgb, var(--node-fill) 26%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
    Basic diagram design. `data-design` sits on <html> next to `data-theme`, and
    the picture exports read the same preference, so the canvas and the SVG/PNG/PDF
    a user prints show the same diagram. Nothing is removed from the document: the
@@ -7148,9 +7426,62 @@ select.input {
    --------------------------------------------------------------------------- */
 
 [data-design='basic'] .canvas :is(.host-node, .note-node, .hop-node, .origin-node) {
-  background: var(--surface-1);
   border-radius: 6px;
   box-shadow: none;
+}
+
+/* A network map rather than a row of cards: the device symbol carries the shape and
+   the address sits under it, the way a stencil diagram reads from a few feet away. */
+[data-design='basic'] .canvas .host-node {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--edge-color) 70%, var(--line-strong));
+  background: var(--surface-1);
+  text-align: center;
+}
+
+[data-design='basic'] .canvas .host-node:hover {
+  border-color: color-mix(in srgb, var(--edge-color) 88%, var(--line-strong));
+}
+
+[data-design='basic'] .canvas .host-node.is-selected {
+  border-color: var(--accent);
+}
+
+[data-design='basic'] .canvas .host-node__symbol {
+  display: flex;
+}
+
+[data-design='basic'] .canvas .host-node__head {
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+}
+
+[data-design='basic'] .canvas .host-node__titles {
+  align-items: center;
+  flex: none;
+  max-width: 100%;
+}
+
+[data-design='basic'] .canvas .host-node__title {
+  /* Header size still applies: a big label is the point of a wall map. */
+  font-size: var(--host-title-size, 11.5px);
+  line-height: 1.12;
+}
+
+[data-design='basic'] .canvas .host-node__sub {
+  font-size: 9.5px;
+}
+
+[data-design='basic'] .canvas .hop-node__symbol,
+[data-design='basic'] .canvas .origin-node__symbol {
+  display: flex;
 }
 
 [data-design='basic'] .canvas .note-node {
@@ -7163,11 +7494,23 @@ select.input {
   box-shadow: none;
 }
 
+/* The frame's own header is the label a reader looks for first, so the basic design
+   keeps the title in the ink colour and lets a chosen header size show. */
 [data-design='basic'] .canvas .section-node__head {
-  height: 34px;
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
   background: transparent;
+}
+
+[data-design='basic'] .canvas .section-node__symbol {
+  display: flex;
+}
+
+[data-design='basic'] .canvas .section-node__title {
+  /* The header size the inspector offers, in the same px the picture export uses. */
+  font-size: var(--section-title-size, 12px);
+  color: var(--text);
+  flex: 0 1 auto;
 }
 
 /* The icon, the port chips and the flags are the detail the basic design drops. */
@@ -7182,7 +7525,10 @@ select.input {
 /* One line under the title: the hostname when there is one, else the port count –
    the same rule the basic SVG export follows. */
 [data-design='basic'] .canvas .host-node__meta {
+  width: 100%;
   padding-left: 0;
+  font-size: 9.5px;
+  text-align: center;
 }
 
 [data-design='basic'] .canvas .host-node:has(.host-node__sub) .host-node__meta {
