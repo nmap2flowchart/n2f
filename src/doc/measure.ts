@@ -1,15 +1,15 @@
 import type { DiagramNode } from './types';
 import { HOP_H, HOP_W, HOST_H, HOST_W, NOTE_H, NOTE_W, ORIGIN_H, ORIGIN_W } from '../graph/layout';
 
-export const SECTION_PAD = 24;
-export const SECTION_HEADER = 44;
+export const SECTION_PAD = 26;
+export const SECTION_HEADER = 48;
 /** The standard section title, and the range a header size may travel in. */
-export const SECTION_TITLE_SIZE = 12;
+export const SECTION_TITLE_SIZE = 13;
 export const SECTION_TITLE_MIN = 10;
 export const SECTION_TITLE_MAX = 48;
-export const SECTION_MIN_W = 300;
-export const SECTION_MIN_H = 150;
-export const COLLAPSED_H = 52;
+export const SECTION_MIN_W = 324;
+export const SECTION_MIN_H = 164;
+export const COLLAPSED_H = 56;
 /** A note thinner than this cannot show its own title. */
 export const NOTE_MIN_W = 160;
 export const NOTE_MIN_H = 100;
@@ -67,13 +67,14 @@ export function titleDetail(node: Pick<DiagramNode, 'kind' | 'headerSize'>): 'fu
 }
 
 /**
- * The device stencil a basic-design card can still wear once its title has grown.
+ * The selected icon a basic-design card can still show once its title has grown.
  * `0` means there is no room left: the title is the card.
  */
-export function basicSymbolSize(node: Pick<DiagramNode, 'kind' | 'headerSize'>, cardHeight = 96): number {
-  const room = cardHeight - 16 - nodeTitleSize(node) * 1.35 - 4;
-  if (room < 14) return 0;
-  return Math.min(36, Math.round(room));
+export function basicSymbolSize(node: Pick<DiagramNode, 'kind' | 'headerSize'>, cardHeight = 108): number {
+  const room = cardHeight - 18 - nodeTitleSize(node) * 1.35 - 4;
+  // Below this the symbol is too small to name the device, so the title is the card.
+  if (room < 22) return 0;
+  return Math.min(40, Math.round(room));
 }
 
 /**

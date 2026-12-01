@@ -469,8 +469,7 @@ body {
 .legend-note { background: #facc15 !important; }
 .legend-link { background: var(--accent) !important; }
 .legend-risk { background: #ff6b5b; }
-/* The basic design's stencil key: the whole width of the legend, one row per few
-   shapes, so a reader can name what each symbol means. */
+/* The basic design's icon key: the whole width of the legend, wrapped into rows. */
 .diagram-legend__devices {
   grid-column: 1 / -1;
   flex-wrap: wrap;
@@ -922,20 +921,60 @@ body {
 }
 
 .node-handle {
-  width: 9px;
-  height: 9px;
-  background: var(--accent);
-  border: 2px solid var(--line);
+  /* Keep the hit target large without making the visible connector dot oversized. */
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  z-index: 4;
+  cursor: crosshair;
   /* Four points per card: only show them when the card is in play. */
   opacity: 0;
-  transition: opacity 0.14s, transform 0.14s;
+  transition: opacity 0.14s;
+}
+
+.node-handle::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  transform: translate(var(--node-handle-dot-x, 0), var(--node-handle-dot-y, 0));
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--accent);
+  box-sizing: border-box;
+  transition: transform 0.14s;
+}
+
+/* The dot stays on the anchor while the larger hitbox sits one radius inward. */
+.node-handle.react-flow__handle-left {
+  --node-handle-dot-x: -12px;
+}
+
+.node-handle.react-flow__handle-right {
+  --node-handle-dot-x: 12px;
+}
+
+.node-handle.react-flow__handle-top {
+  --node-handle-dot-y: -12px;
+}
+
+.node-handle.react-flow__handle-bottom {
+  --node-handle-dot-y: 12px;
 }
 
 .react-flow__node:hover .node-handle,
 .react-flow__node.selected .node-handle,
 .canvas.is-connecting .node-handle {
   opacity: 1;
-  transform: scale(1.15);
+}
+
+.react-flow__node:hover .node-handle::after,
+.react-flow__node.selected .node-handle::after,
+.canvas.is-connecting .node-handle::after {
+  transform: translate(var(--node-handle-dot-x, 0), var(--node-handle-dot-y, 0)) scale(1.15);
 }
 
 .arrow-picker {
@@ -1024,18 +1063,14 @@ body {
   letter-spacing: -0.02em;
 }
 
-/* The basic design's device stencil. The detailed card hides it and draws its icon
-   and badges instead; the basic network map hides those and draws this. */
+/* The basic design's larger selected icon. The detailed card hides this copy and
+   draws its smaller icon alongside the badges instead. */
 :is(.host-node__symbol, .section-node__symbol, .hop-node__symbol, .origin-node__symbol) {
   display: none;
   flex: none;
   align-items: center;
   justify-content: center;
   line-height: 1;
-}
-
-.basic-shape {
-  display: block;
 }
 
 .host-node {
@@ -1046,8 +1081,8 @@ body {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 9px 11px;
+  gap: 5px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--edge-color) var(--edge-mix), #24303f);
   background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
@@ -1111,7 +1146,7 @@ body {
 .host-node__head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1159,7 +1194,7 @@ body {
 }
 
 .host-node__sub {
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1167,20 +1202,20 @@ body {
 }
 
 .host-node__meta {
-  font-size: 10px;
+  font-size: 10.5px;
   color: #5d6b7d;
   letter-spacing: 0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-left: 27px;
+  padding-left: 30px;
 }
 
 .host-node__badges {
   display: flex;
   gap: 4px;
   margin-top: auto;
-  padding-left: 27px;
+  padding-left: 30px;
   overflow: hidden;
   mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent 100%);
 }
@@ -1330,7 +1365,7 @@ body {
 }
 
 .section-node__title {
-  font-size: var(--section-title-size, 12px);
+  font-size: var(--section-title-size, 13px);
   color: var(--text-soft);
   font-weight: 600;
   overflow: hidden;
@@ -1339,7 +1374,7 @@ body {
 }
 
 .section-node__count {
-  font-size: 10px;
+  font-size: 10.5px;
   color: #607084;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1412,7 +1447,7 @@ body {
 }
 
 .hop-node__depth {
-  font-size: 9px;
+  font-size: 9.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #5f7186;
@@ -1427,7 +1462,7 @@ body {
 }
 
 .hop-node__name {
-  font-size: 8.5px;
+  font-size: 9px;
   line-height: 1.2;
   color: #64788e;
   overflow: hidden;
@@ -1497,7 +1532,7 @@ body {
 }
 
 .origin-node__args {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1505,7 +1540,7 @@ body {
 }
 
 .origin-node__meta {
-  font-size: 10px;
+  font-size: 10.5px;
   color: #5f7186;
 }
 
@@ -1556,7 +1591,7 @@ body {
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.5;
   color: var(--text-soft);
   overflow: hidden;
@@ -3807,8 +3842,8 @@ select.input {
     row-gap: 4px;
   }
   .brand .logo {
-    width: 30px;
-    height: 30px;
+    width: 38px;
+    height: auto;
   }
   /* Icons stay; text buttons fold into the “⋯” menu. The accent file button is
      the exception – importing and exporting must stay one tap away. */
@@ -6784,7 +6819,7 @@ select.input {
   color: #5a6a7d;
 }
 
-[data-theme='light'] .canvas .react-flow__handle {
+[data-theme='light'] .canvas .node-handle::after {
   border-color: #ffffff;
 }
 
@@ -7375,39 +7410,41 @@ select.input {
    one. The accent still owns the edge; risk still owns it when a level applies.
    --------------------------------------------------------------------------- */
 
-[data-theme] .canvas .host-node[data-fill],
-[data-theme] .canvas .note-node[data-fill],
-[data-theme] .canvas .hop-node[data-fill],
-[data-theme] .canvas .origin-node[data-fill] {
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .host-node[data-fill],
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .note-node[data-fill],
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .hop-node[data-fill],
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .origin-node[data-fill] {
   background: var(--node-fill);
   color: var(--node-ink);
 }
 
-[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__title, .host-node__sub, .host-node__meta),
-[data-theme] .canvas .note-node[data-fill-ink] :is(.note-node__title, .note-node__body),
-[data-theme] .canvas .hop-node[data-fill-ink] :is(.hop-node__ip, .hop-node__depth, .hop-node__name),
-[data-theme] .canvas .origin-node[data-fill-ink] :is(.origin-node__eyebrow, .origin-node__args, .origin-node__meta) {
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__title, .host-node__sub, .host-node__meta),
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .note-node[data-fill-ink] :is(.note-node__title, .note-node__body),
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .hop-node[data-fill-ink] :is(.hop-node__ip, .hop-node__depth, .hop-node__name),
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .origin-node[data-fill-ink] :is(.origin-node__eyebrow, .origin-node__args, .origin-node__meta) {
   color: var(--node-ink);
 }
 
 /* The second line, the hops' own labels and the port chips keep a little less ink,
    so the title still leads on a painted card. */
-[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__sub, .host-node__meta),
-[data-theme] .canvas .hop-node[data-fill-ink] :is(.hop-node__depth, .hop-node__name),
-[data-theme] .canvas .origin-node[data-fill-ink] :is(.origin-node__meta) {
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__sub, .host-node__meta),
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .hop-node[data-fill-ink] :is(.hop-node__depth, .hop-node__name),
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .origin-node[data-fill-ink] :is(.origin-node__meta) {
   color: color-mix(in srgb, var(--node-ink) 74%, transparent);
 }
 
 /* The chips take the card's own ink. Risk owns a chip's colour through an inline
    style, which would vanish on a fill of the same hue, so it has to be overridden –
    the card's edge still carries the level while the card is painted. */
-[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__badges .badge, .host-node__flags .tag) {
+html:not([data-node-chrome='hidden'])[data-theme] .canvas .host-node[data-fill-ink] :is(.host-node__badges .badge, .host-node__flags .tag) {
   border-color: color-mix(in srgb, var(--node-ink) 32%, transparent) !important;
   background: color-mix(in srgb, var(--node-ink) 12%, transparent) !important;
   color: var(--node-ink) !important;
 }
 
-/* A frame is painted as a wash, so the cards and nested frames inside it still read. */
+/* A frame is painted as a wash, so the cards and nested frames inside it still read.
+   A frame keeps its fill whatever the node-outline toggle says: it is the grouping,
+   not a card surface. */
 [data-theme] .canvas .section-node[data-fill] {
   background: color-mix(in srgb, var(--node-fill) 22%, transparent);
   border-color: color-mix(in srgb, var(--node-fill) 60%, var(--node-edge, #3f5168));
@@ -7430,8 +7467,8 @@ select.input {
   box-shadow: none;
 }
 
-/* A network map rather than a row of cards: the device symbol carries the shape and
-   the address sits under it, the way a stencil diagram reads from a few feet away. */
+/* A network map rather than a row of cards: the selected icon leads, and the address
+   sits under it, the way a map reads from a few feet away. */
 [data-design='basic'] .canvas .host-node {
   flex-direction: column;
   align-items: center;
@@ -7522,6 +7559,10 @@ select.input {
   display: none;
 }
 
+[data-design='basic'] .canvas :is(.host-node__symbol, .section-node__symbol, .hop-node__symbol, .origin-node__symbol) .node-icon {
+  display: inline-flex;
+}
+
 /* One line under the title: the hostname when there is one, else the port count –
    the same rule the basic SVG export follows. */
 [data-design='basic'] .canvas .host-node__meta {
@@ -7541,4 +7582,32 @@ select.input {
 
 [data-design='basic'] .canvas .host-node.is-selected {
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Presentation toggle: cards, notes, hops and the scan origin keep their contents and
+   interaction points but lose their surfaces, so they sit directly on the canvas.
+   Sections are deliberately not part of this: the frame is what shows which cards
+   belong together, so it stays. */
+html[data-node-chrome='hidden'] .canvas :is(.host-node, .note-node, .hop-node, .origin-node) {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-node-chrome='hidden'] .canvas :is(.host-node, .note-node, .hop-node, .origin-node)[data-accent]::before {
+  display: none;
+}
+
+.node-chrome-toggle svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.node-chrome-toggle[aria-pressed='true'] {
+  color: var(--accent);
 }

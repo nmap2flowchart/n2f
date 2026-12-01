@@ -119,8 +119,8 @@ import { RiskLevelsDialog } from './components/RiskLevelsDialog';
 import { RiskSummaryDialog } from './components/RiskSummaryDialog';
 import { useExportFlow } from './hooks/useExportFlow';
 import { useImportFlow, type LayerBatch } from './hooks/useImportFlow';
-import { BasicShape } from './icons/BasicShape';
-import { BASIC_SHAPES, basicShapeFor } from './icons/basicShapes';
+import { NodeIcon } from './icons/NodeIcon';
+import { iconById } from './icons/registry';
 import { SAMPLE_FILE_NAME, SAMPLE_SCAN_XML } from './data/sampleScan';
 
 const ONBOARDING_KEY = 'nmap2flowchart.onboardingDismissed';
@@ -129,6 +129,8 @@ const LEGACY_ONBOARDING_KEY = 'nmap2flowio.onboardingDismissed';
 const CANVAS_THEME_KEY = 'nmap2flowchart.canvasTheme';
 /** Presentation preference: the detailed cards, or a plain network diagram. */
 const DESIGN_KEY = 'nmap2flowchart.design';
+/** Presentation preference: show node outlines and surfaces, or only their contents. */
+const NODE_CHROME_KEY = 'nmap2flowchart.nodeChrome';
 /** Browser preference: treat each filter value as a regular expression. */
 const FILTER_REGEX_KEY = 'nmap2flowchart.regexFilter';
 /** Accent presets, cycled by clicking the logo. Green is the house colour. */
@@ -170,6 +172,16 @@ const readDesign = (): DiagramDesign => {
   }
 };
 
+type NodeChrome = 'visible' | 'hidden';
+
+const readNodeChrome = (): NodeChrome => {
+  try {
+    return window.localStorage.getItem(NODE_CHROME_KEY) === 'hidden' ? 'hidden' : 'visible';
+  } catch {
+    return 'visible';
+  }
+};
+
 const nodeTypes = {
   host: HostNode,
   section: SectionNode,
@@ -206,9 +218,19 @@ function onboardingDismissed() {
   }
 }
 
-function Logo({ size = 38 }: { size?: number }) {
+/** The mark is much wider than it is tall, so its box follows the artwork: a square
+ * viewBox left it floating in vertical padding and looking small next to the text. */
+const LOGO_BOX = { x: 3, y: 19, w: 58, h: 26 } as const;
+
+function Logo({ size = 46 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="logo">
+    <svg
+      width={size}
+      height={Math.round((size * LOGO_BOX.h) / LOGO_BOX.w)}
+      viewBox={`${LOGO_BOX.x} ${LOGO_BOX.y} ${LOGO_BOX.w} ${LOGO_BOX.h}`}
+      aria-hidden="true"
+      className="logo"
+    >
       <path d="M17 32Q32 14 47 32Q32 50 17 32Z" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
       <circle cx="32" cy="32" r="4.6" fill="currentColor" />
       <path d="M47 32h3.2M17 32h-3.2" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" />
@@ -394,23 +416,37 @@ function Canvas() {
     }
   }, [design]);
 
+  const [nodeChrome, setNodeChrome] = useState<NodeChrome>(readNodeChrome);
+
+  useEffect(() => {
+    document.documentElement.dataset.nodeChrome = nodeChrome;
+    try {
+      window.localStorage.setItem(NODE_CHROME_KEY, nodeChrome);
+    } catch {
+      // The display preference is still usable until this tab closes.
+    }
+  }, [nodeChrome]);
+
   const toggleDesign = useCallback(() => {
     setDesign((current) => (current === 'basic' ? 'detailed' : 'basic'));
   }, []);
 
+  const toggleNodeChrome = useCallback(() => {
+    setNodeChrome((current) => (current === 'visible' ? 'hidden' : 'visible'));
+  }, []);
+
   /**
-   * The device symbols the basic design actually draws, in the order the legend
-   * lists them: a stencil map needs a key, or a reader is left guessing what the
-   * little box with an antenna is.
+   * The selected icons the basic design actually draws, in the order the legend
+   * lists them.
    */
-  const deviceShapes = useMemo(() => {
+  const selectedIcons = useMemo(() => {
     if (!doc) return [];
-    const seen = new Map<string, { id: string; label: string; icon: string }>();
+    const seen = new Map<string, { id: string; label: string }>();
     for (const node of doc.nodes) {
       if (node.kind !== 'host' && node.kind !== 'hop' && node.kind !== 'origin') continue;
       const icon = node.icon ?? (node.kind === 'hop' ? 'router' : node.kind === 'origin' ? 'cloud' : 'unknown');
-      const id = basicShapeFor(icon);
-      if (!seen.has(id)) seen.set(id, { id, label: BASIC_SHAPES[id].label, icon });
+      const selected = iconById(icon);
+      if (!seen.has(selected.id)) seen.set(selected.id, { id: selected.id, label: selected.label });
     }
     return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
   }, [doc]);
@@ -488,7 +524,7 @@ function Canvas() {
     exportSvgFile,
     exportPngFile,
     exportPdfFile,
-  } = useExportFlow({ doc, riskPolicy, riskScope, query, design, notify });
+  } = useExportFlow({ doc, riskPolicy, riskScope, query, design, showNodeChrome: nodeChrome === 'visible', notify });
 
   const closeMenus = useCallback(() => {
     setMoreMenu(false);
@@ -1948,10 +1984,13 @@ function Canvas() {
   const graph = useMemo(
     () =>
       doc
-        ? buildRfGraph(doc, {            selectedNodeIds: selection.nodes,
+        ? buildRfGraph(doc, {
+            selectedNodeIds: selection.nodes,
             selectedEdgeIds: selection.edges,
             filter: activeFilter,
             onlyMatches,
+            hideNodeChrome: nodeChrome === 'hidden',
+            design,
             riskPolicy,
             editingNoteId: editingNote,
             dropSectionId,
@@ -1964,7 +2003,7 @@ function Canvas() {
             onDelete: handleDeleteNode,
           })
         : { nodes: [], edges: [] },
-    [doc, selection, activeFilter, onlyMatches, editingNote, dropSectionId, riskPolicy, toggleSection, resizeNode, tidySection, startNoteEdit, patchNoteText, handleDeleteNode],
+    [doc, selection, activeFilter, onlyMatches, nodeChrome, design, editingNote, dropSectionId, riskPolicy, toggleSection, resizeNode, tidySection, startNoteEdit, patchNoteText, handleDeleteNode],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState<AppNode>([]);
@@ -2562,6 +2601,26 @@ function Canvas() {
 
           <button
             type="button"
+            className={`btn btn--ghost btn--icon node-chrome-toggle${nodeChrome === 'hidden' ? ' is-on' : ''}`}
+            aria-label={nodeChrome === 'hidden' ? 'Show node borders and backgrounds' : 'Hide node borders and backgrounds'}
+            aria-pressed={nodeChrome === 'hidden'}
+            title={nodeChrome === 'hidden' ? 'Show node borders and backgrounds' : 'Hide node borders and backgrounds'}
+            data-tooltip={nodeChrome === 'hidden' ? 'Show node borders and backgrounds' : 'Hide node borders and backgrounds'}
+            onClick={toggleNodeChrome}
+          >
+            {nodeChrome === 'hidden' ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 7h16M6 12h12M8 17h8" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" />
+              </svg>
+            )}
+          </button>
+
+          <button
+            type="button"
             className="btn btn--ghost btn--icon theme-toggle"
             aria-label={theme === 'light' ? 'Switch to the dark theme' : 'Switch to the light theme'}
             aria-pressed={theme === 'light'}
@@ -2789,12 +2848,12 @@ function Canvas() {
               <div><i className="legend-section" /> Section / subnet</div>
               <div><i className="legend-note" /> Note</div>
               <div><i className="legend-link" /> Link</div>
-              {design === 'basic' && deviceShapes.length > 0 && (
+              {design === 'basic' && selectedIcons.length > 0 && (
                 <div className="diagram-legend__devices">
-                  {deviceShapes.map((shape) => (
-                    <span key={shape.id} className="diagram-legend__device">
-                      <BasicShape id={shape.icon} size={15} />
-                      {shape.label}
+                  {selectedIcons.map((icon) => (
+                    <span key={icon.id} className="diagram-legend__device">
+                      <NodeIcon id={icon.id} size={15} />
+                      {icon.label}
                     </span>
                   ))}
                 </div>
@@ -3076,7 +3135,7 @@ function Canvas() {
 
           {!doc && (
             <div className="empty-state">
-              <Logo size={56} />
+              <Logo size={64} />
               <h2 className="empty-state__title">{shared.enabled ? 'This shared diagram is empty' : 'Turn an nmap scan into a network map'}</h2>
               <p>
                 {shared.enabled ? (

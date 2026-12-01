@@ -14,6 +14,7 @@ import {
   edgePath,
   edgeSides,
   type DiagramDoc,
+  type DiagramDesign,
   type DiagramEdge,
   type DiagramNode,
   type EdgeKind,
@@ -35,6 +36,8 @@ export type AppNodeData = {
   childCount?: number;
   dimmed?: boolean;
   editing?: boolean;
+  hideNodeChrome?: boolean;
+  design?: DiagramDesign;
   dropTarget?: boolean;
   minW?: number;
   minH?: number;
@@ -56,6 +59,8 @@ export type BuildOptions = {
   /** The compiled canvas filter; an invalid pattern is handled by the caller. */
   filter: CompiledFilter;
   onlyMatches?: boolean;
+  hideNodeChrome?: boolean;
+  design?: DiagramDesign;
   riskPolicy: RiskPolicy;
   editingNoteId?: string | null;
   dropSectionId?: string | null;
@@ -93,6 +98,8 @@ export function buildRfGraph(
     selectedEdgeIds,
     filter,
     onlyMatches,
+    hideNodeChrome = false,
+    design = 'detailed',
     riskPolicy,
     editingNoteId,
     dropSectionId,
@@ -145,6 +152,8 @@ export function buildRfGraph(
         style: { width: item.box.w, height: item.box.h },
         data: {
           node,
+          hideNodeChrome,
+          design,
           childCount: item.childCount,
           dimmed,
           dropTarget: dropSectionId === node.id,
@@ -168,6 +177,8 @@ export function buildRfGraph(
       selected: selectedNodes.has(node.id),
       data: {
         node,
+        hideNodeChrome,
+        design,
         host: node.host,
         risk: item.risk,
         role: item.role,
